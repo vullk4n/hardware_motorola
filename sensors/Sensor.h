@@ -40,6 +40,7 @@ class ISensorsEventCallback {
 class Sensor {
   public:
     Sensor(int32_t sensorHandle, ISensorsEventCallback* callback);
+    virtual bool opened() { return true; }
     virtual ~Sensor();
 
     const SensorInfo& getSensorInfo() const;
@@ -88,6 +89,7 @@ class SysfsPollingOneShotSensor : public OneShotSensor {
                               const std::string& pollPath, const std::string& enablePath,
                               const std::string& name, const std::string& typeAsString,
                               SensorType type);
+    virtual bool opened();
     virtual ~SysfsPollingOneShotSensor() override;
 
     virtual void activate(bool enable) override;
@@ -109,6 +111,33 @@ class SysfsPollingOneShotSensor : public OneShotSensor {
     struct pollfd mPolls[2];
     int mWaitPipeFd[2];
     int mPollFd;
+};
+
+const std::string kTsPath = "/sys/class/touchscreen/primary/";
+
+constexpr int32_t SENSOR_TYPE_BASE = static_cast<int32_t>(SensorType::DEVICE_PRIVATE_BASE) + 100;
+
+const std::string kTsDoubleTapPressedPath = kTsPath + "double_tap_pressed";
+const std::string kTsDoubleTapEnabledPath = kTsPath + "double_tap_enabled";
+
+class DoubleTapSensor : public SysfsPollingOneShotSensor {
+  public:
+    DoubleTapSensor(int32_t sensorHandle, ISensorsEventCallback* callback)
+        : SysfsPollingOneShotSensor(sensorHandle, callback, kTsDoubleTapPressedPath,
+                                    kTsDoubleTapEnabledPath, "Double Tap Sensor",
+                                    "org.lineageos.sensor.double_tap",
+                                    static_cast<SensorType>(SENSOR_TYPE_BASE + 1)) {}
+};
+
+const std::string kTsUdfpsPressedPath = kTsPath + "udfps_pressed";
+const std::string kTsUdfpsEnabledPath = kTsPath + "udfps_enabled";
+
+class UdfpsSensor : public SysfsPollingOneShotSensor {
+  public:
+    UdfpsSensor(int32_t sensorHandle, ISensorsEventCallback* callback)
+        : SysfsPollingOneShotSensor(
+                  sensorHandle, callback, kTsUdfpsPressedPath, kTsUdfpsEnabledPath, "UDFPS Sensor",
+                  "org.lineageos.sensor.udfps", static_cast<SensorType>(SENSOR_TYPE_BASE + 2)) {}
 };
 
 }  // namespace implementation
